@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COLOR BLAST</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Outfit:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 48%, #020617 100%);
+      color: #f8fafc;
+      font-family: 'Outfit', sans-serif;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      touch-action: none;
+    }
+
+    /* Animated subtle grid background for depth */
+    .bg-mesh {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99, 102, 241, 0.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 900px;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 16px;
+      justify-content: space-between;
+    }
+
+    /* Fever Rainbow Board Aura */
+    @keyframes rainbowPulse {
+      0% { box-shadow: 0 0 22px rgba(244, 63, 94, 0.65), 0 0 0 3px #f43f5e; }
+      25% { box-shadow: 0 0 26px rgba(250, 204, 21, 0.7), 0 0 0 3px #facc15; }
+      50% { box-shadow: 0 0 26px rgba(34, 197, 94, 0.7), 0 0 0 3px #22c55e; }
+      75% { box-shadow: 0 0 26px rgba(56, 189, 248, 0.75), 0 0 0 3px #38bdf8; }
+      100% { box-shadow: 0 0 22px rgba(192, 132, 252, 0.75), 0 0 0 3px #c084fc; }
+    }
+
+    .fever-active .board-frame {
+      animation: rainbowPulse 1.4s linear infinite;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-6px, 4px) rotate(-0.8deg); }
+      30% { transform: translate(6px, -5px) rotate(0.8deg); }
+      45% { transform: translate(-5px, -3px) rotate(-0.5deg); }
+      60% { transform: translate(4px, 5px) rotate(0.5deg); }
+      75% { transform: translate(-2px, 2px) rotate(0deg); }
+    }
+
+    .shake {
+      animation: screenShake 0.36s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes megaShake {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      10% { transform: translate(-10px, 7px) scale(1.015) rotate(-1.5deg); }
+      25% { transform: translate(10px, -8px) scale(1.015) rotate(1.5deg); }
+      40% { transform: translate(-8px, -6px) rotate(-1deg); }
+      55% { transform: translate(7px, 7px) rotate(1deg); }
+      75% { transform: translate(-4px, 3px); }
+    }
+
+    .mega-shake {
+      animation: megaShake 0.48s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    .board-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .grid-8x8 {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 4px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cell {
+      position: relative;
+      border-radius: 7px;
+      background: rgba(30, 41, 59, 0.65);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    /* Glossy 3D-beveled tile */
+    .tile {
+      position: absolute;
+      inset: 0;
+      border-radius: 7px;
+      box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -3px 0 rgba(0, 0, 0, 0.32),
+        0 3px 6px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .tile::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      right: 3px;
+      height: 36%;
+      border-radius: 5px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0) 100%);
+      pointer-events: none;
+    }
+
+    /* Glowing Pulse Bomb tile */
+    @keyframes bombPulse {
+      0%, 100% { transform: scale(1); filter: brightness(1); box-shadow: 0 0 10px rgba(250, 204, 21, 0.75); }
+      50% { transform: scale(1.06); filter: brightness(1.3); box-shadow: 0 0 18px rgba(244, 63, 94, 0.95); }
+    }
+
+    .tile.bomb {
+      background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f97316 45%, #e11d48 100%) !important;
+      animation: bombPulse 0.85s ease-in-out infinite;
+      border: 1.5px solid #fef08a;
+      z-index: 2;
+    }
+
+    .bomb-icon {
+      font-size: 16px;
+      line-height: 1;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6));
+      z-index: 1;
+    }
+
+    /* Ghost Preview */
+    .cell.ghost-valid::before {
+      content: '';
+      position: absolute;
+      inset: 1px;
+      border-radius: 6px;
+      background: var(--ghost-color, rgba(255, 255, 255, 0.4));
+      opacity: 0.52;
+      border: 2px dashed rgba(255, 255, 255, 0.8);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .cell.clear-preview .tile {
+      filter: brightness(1.45) saturate(1.3);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.9), inset 0 0 0 2px #fff;
+      transform: scale(0.95);
+    }
+
+    @keyframes flashClear {
+      0% { transform: scale(1); filter: brightness(2.2); opacity: 1; }
+      100% { transform: scale(0.15) rotate(18deg); filter: brightness(3); opacity: 0; }
+    }
+
+    .tile.clearing {
+      animation: flashClear 0.28s ease-out forwards;
+      z-index: 5;
+    }
+
+    /* Tray */
+    .tray {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      height: 112px;
+      align-items: center;
+      justify-items: center;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 18px;
+      padding: 8px;
+    }
+
+    .piece-slot {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      border-radius: 12px;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .piece-slot:active {
+      cursor: grabbing;
+    }
+
+    .piece-slot.dragging-source {
+      opacity: 0.18;
+      transform: scale(0.85);
+    }
+
+    .piece-mini {
+      display: grid;
+      gap: 3px;
+    }
+
+    .mini-cell {
+      width: 19px;
+      height: 19px;
+      border-radius: 5px;
+    }
+
+    /* Floating dragged piece */
+    #drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 100;
+      display: none;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.65));
+    }
+
+    .drag-grid {
+      display: grid;
+      gap: 4px;
+    }
+
+    /* Floating Comic Popups */
+    @keyframes comicPop {
+      0% { transform: translate(-50%, -50%) scale(0.3) rotate(-12deg); opacity: 0; }
+      22% { transform: translate(-50%, -65%) scale(1.22) rotate(4deg); opacity: 1; }
+      55% { transform: translate(-50%, -85%) scale(1.0) rotate(-2deg); opacity: 1; }
+      100% { transform: translate(-50%, -140%) scale(0.85) rotate(0deg); opacity: 0; }
+    }
+
+    .combo-popup {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      pointer-events: none;
+      z-index: 120;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 2.3rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      -webkit-text-stroke: 2px #0f172a;
+      text-shadow: 0 6px 0 #0f172a, 0 12px 24px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+      animation: comicPop 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* FX Canvas */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* Fever progress bar shimmer */
+    .fever-bar-fill {
+      background: linear-gradient(90deg, #f43f5e, #f97316, #facc15, #22c55e, #38bdf8, #a855f7);
+      background-size: 200% 100%;
+      animation: shimmer 2s linear infinite;
+      transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+    }
+
+    /* Mode Selector & Level Select Cards */
+    .mode-card {
+      background: linear-gradient(160deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
+      border: 2px solid rgba(148, 163, 184, 0.2);
+      transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .mode-card:active {
+      transform: scale(0.97);
+    }
+    .level-btn {
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .level-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+    .level-btn:disabled {
+      opacity: 0.42;
+      filter: grayscale(0.8);
+      cursor: not-allowed;
+    }
+    .goal-pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .color-dot {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.45), 0 1px 3px rgba(0,0,0,0.4);
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 flex items-center justify-center shadow-lg shadow-fuchsia-500/30 font-black text-lg border border-white/30">
+            B
+          </div>
+          <div>
+            <h1 class="text-lg font-black tracking-wider leading-none bg-gradient-to-r from-cyan-300 via-fuchsia-300 to-amber-300 bg-clip-text text-transparent">
+              COLOR BLAST
+            </h1>
+            <div class="text-[11px] font-bold text-slate-400 tracking-wide">
+              BEST: <span id="best-score" class="text-amber-300">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="combo-badge" class="hidden px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950 font-black text-xs shadow-lg shadow-rose-500/30">
+            x<span id="combo-val">1</span>
+          </div>
+          <button id="home-btn" aria-label="Modes & Levels" title="Modes & Levels" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-200 hover:bg-slate-700 active:scale-95 transition">
+            <span>🏠</span>
+          </button>
+          <button id="music-btn" aria-label="Toggle Music" title="Toggle Background Music" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-200 hover:bg-slate-700 active:scale-95 transition">
+            <span id="music-icon">🎵</span>
+          </button>
+          <button id="mute-btn" aria-label="Toggle Sound" class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-200 hover:bg-slate-700 active:scale-95 transition">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Adventure Goal Banner (hidden in Endless Mode) -->
+      <div id="adventure-banner" class="hidden bg-gradient-to-r from-indigo-950/90 via-slate-900/90 to-fuchsia-950/80 border border-indigo-400/30 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shadow-lg">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="adv-level-badge" class="px-2 py-0.5 rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950 font-black text-[11px] shrink-0">LVL 1</span>
+          <div id="adv-goals-list" class="flex items-center gap-2 flex-wrap text-xs font-extrabold text-white"></div>
+        </div>
+        <div id="adv-moves-wrap" class="hidden shrink-0 px-2.5 py-1 rounded-xl bg-slate-950/80 border border-amber-400/40 text-center leading-none">
+          <div class="text-[9px] font-bold uppercase text-amber-300 tracking-wider">Moves</div>
+          <div id="adv-moves-left" class="text-sm font-black text-white">12</div>
+        </div>
+      </div>
+
+      <!-- Score & Fever Meter -->
+      <div class="bg-slate-900/75 border border-slate-700/60 rounded-2xl px-3.5 py-2 flex flex-col gap-1.5 shadow-lg">
+        <div class="flex items-end justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-widest text-slate-400">Score</span>
+          <span id="score" class="text-3xl font-black leading-none text-white tracking-tight">0</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="fever-label" class="text-[10px] font-black uppercase tracking-wider text-fuchsia-300 w-12">FEVER</span>
+          <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/80">
+            <div id="fever-fill" class="fever-bar-fill h-full rounded-full" style="width: 0%"></div>
+          </div>
+          <span id="fever-status" class="text-[10px] font-black text-slate-400 w-10 text-right">0%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 8x8 Board -->
+    <main class="my-auto py-2">
+      <div id="board-frame" class="board-frame">
+        <div id="grid" class="grid-8x8"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Piece Tray -->
+    <footer>
+      <div id="tray" class="tray"></div>
+      <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-semibold px-1">
+        <span>Clear <span class="text-amber-300">💣 Bomb</span> lines for 3×3 blast!</span>
+        <span>3x Combo = <span class="text-fuchsia-300">Fever!</span></span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Floating dragged piece -->
+  <div id="drag-ghost"></div>
+
+  <!-- Start / Mode Selector Overlay -->
+  <div id="mode-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/88 backdrop-blur-md p-5">
+    <div class="w-full max-w-sm bg-slate-900/95 border-2 border-slate-700/80 rounded-3xl p-5 shadow-2xl">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 shadow-lg shadow-fuchsia-500/35 border border-white/30 text-3xl font-black mb-2">
+          B
+        </div>
+        <h2 class="text-3xl font-black tracking-wider bg-gradient-to-r from-cyan-300 via-fuchsia-300 to-amber-300 bg-clip-text text-transparent">
+          COLOR BLAST
+        </h2>
+        <p class="text-xs font-semibold text-slate-400 mt-1">Choose your game mode</p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <!-- Adventure Mode Card -->
+        <button id="select-adventure-btn" class="mode-card w-full rounded-2xl p-4 text-left hover:border-cyan-400/60 shadow-lg shadow-cyan-500/10">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center text-2xl shadow-md">
+                🗺️
+              </div>
+              <div>
+                <div class="text-base font-black text-white tracking-wide">ADVENTURE</div>
+                <div class="text-[11px] font-semibold text-cyan-300">
+                  24 Levels • <span id="mode-adv-progress">0/24 Cleared</span>
+                </div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-black text-amber-300">★ <span id="mode-adv-stars">0</span></div>
+              <div class="text-[10px] font-bold text-slate-400">Next: Lvl <span id="mode-next-lvl">1</span></div>
+            </div>
+          </div>
+        </button>
+
+        <!-- Endless Mode Card -->
+        <button id="select-endless-btn" class="mode-card w-full rounded-2xl p-4 text-left hover:border-fuchsia-400/60 shadow-lg shadow-fuchsia-500/10">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-fuchsia-500 to-rose-600 flex items-center justify-center text-2xl shadow-md">
+                ∞
+              </div>
+              <div>
+                <div class="text-base font-black text-white tracking-wide">ENDLESS</div>
+                <div class="text-[11px] font-semibold text-fuchsia-300">Classic high-score chase</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs font-black text-amber-300"><span id="mode-best-score">0</span></div>
+              <div class="text-[10px] font-bold text-slate-400">Best</div>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <button id="open-levels-from-mode-btn" class="mt-4 w-full py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs font-extrabold text-slate-200 tracking-wide transition">
+        📋 VIEW ALL LEVELS
+      </button>
+    </div>
+  </div>
+
+  <!-- Level Select Grid Modal -->
+  <div id="levels-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/88 backdrop-blur-md p-5">
+    <div class="w-full max-w-sm bg-slate-900 border-2 border-slate-700 rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-xl font-black bg-gradient-to-r from-cyan-300 to-indigo-300 bg-clip-text text-transparent">
+            ADVENTURE LEVELS
+          </h3>
+          <div class="text-[11px] font-bold text-slate-400">Total Stars: <span id="levels-total-stars" class="text-amber-300">0</span> / 72</div>
+        </div>
+        <button id="close-levels-btn" class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold hover:bg-slate-700">
+          ✕
+        </button>
+      </div>
+
+      <div id="levels-grid" class="grid grid-cols-4 gap-2.5 mb-4 max-h-72 overflow-y-auto pr-1"></div>
+
+      <button id="levels-to-endless-btn" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-extrabold text-fuchsia-300">
+        Switch to Endless Mode
+      </button>
+    </div>
+  </div>
+
+  <!-- Victory Modal (Adventure Mode) -->
+  <div id="victory-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/82 backdrop-blur-sm p-5">
+    <div class="w-full max-w-xs bg-slate-900 border-2 border-amber-400/50 rounded-3xl p-6 text-center shadow-2xl">
+      <div class="text-xs font-black uppercase tracking-widest text-cyan-300 mb-1" id="victory-lvl-label">Level 1</div>
+      <div class="text-3xl font-black bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 bg-clip-text text-transparent mb-2">
+        LEVEL CLEAR!
+      </div>
+
+      <div id="victory-stars" class="text-4xl tracking-widest my-3 drop-shadow-lg">⭐⭐⭐</div>
+
+      <div class="bg-slate-800/80 rounded-2xl p-3 border border-slate-700/60 mb-5">
+        <div class="text-[10px] font-bold uppercase text-slate-400">Level Score</div>
+        <div id="victory-score" class="text-2xl font-black text-white">0</div>
+      </div>
+
+      <button id="next-level-btn" class="btn-3d w-full py-3.5 mb-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-400 text-slate-950 font-black text-base shadow-lg shadow-emerald-500/30 border-b-4 border-emerald-700">
+        NEXT LEVEL →
+      </button>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="victory-replay-btn" class="btn-3d py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-white">
+          ↻ REPLAY
+        </button>
+        <button id="victory-levels-btn" class="btn-3d py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-cyan-300">
+          📋 LEVELS
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Defeat Modal -->
+  <div id="gameover-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-5">
+    <div class="w-full max-w-xs bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 text-center shadow-2xl">
+      <div id="gameover-title" class="text-3xl font-black bg-gradient-to-r from-rose-400 to-amber-300 bg-clip-text text-transparent mb-1">
+        GAME OVER
+      </div>
+      <p id="gameover-subtitle" class="text-xs font-semibold text-slate-400 mb-5">No more moves left!</p>
+
+      <div class="grid grid-cols-2 gap-3 mb-5">
+        <div class="bg-slate-800/80 rounded-2xl p-3 border border-slate-700/60">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Score</div>
+          <div id="final-score" class="text-2xl font-black text-white">0</div>
+        </div>
+        <div class="bg-slate-800/80 rounded-2xl p-3 border border-slate-700/60">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Best</div>
+          <div id="final-best" class="text-2xl font-black text-amber-300">0</div>
+        </div>
+      </div>
+      <div class="bg-slate-800/60 rounded-xl py-2 px-3 mb-5 text-xs font-bold text-fuchsia-300 border border-slate-700/50">
+        MAX COMBO: <span id="final-max-combo">0</span>x
+      </div>
+
+      <button id="revive-btn" class="btn-3d w-full py-3 mb-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/30 border-b-4 border-emerald-700 flex items-center justify-center gap-2">
+        <span id="revive-btn-text">💥 REVIVE (Clear 3×3)</span>
+      </button>
+
+      <button id="restart-btn" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 via-rose-500 to-amber-400 text-white font-black text-base shadow-lg shadow-rose-500/30 border-b-4 border-rose-700">
+        PLAY AGAIN
+      </button>
+
+      <button id="gameover-levels-btn" class="hidden mt-2.5 w-full py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-cyan-300">
+        📋 BACK TO LEVELS
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 1. WEB AUDIO SYNTHESIZER (No external files)
+      // ==========================================
+      const Sound = {
+        ctx: null,
+        muted: false,
+        musicOn: true,
+        bgmTimer: null,
+        bgmGain: null,
+        bgmStep: 0,
+        // Calm pentatonic chord progression (Hz)
+        chords: [
+          [261.63, 329.63, 392.00, 493.88], // Cmaj7
+          [220.00, 261.63, 329.63, 392.00], // Am7
+          [174.61, 220.00, 261.63, 329.63], // Fmaj7
+          [196.00, 246.94, 293.66, 392.00], // G6
+        ],
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          if (this.ctx && !this.bgmGain) {
+            this.bgmGain = this.ctx.createGain();
+            this.bgmGain.gain.value = (this.muted || !this.musicOn) ? 0 : 0.06;
+            this.bgmGain.connect(this.ctx.destination);
+          }
+          if (this.musicOn && !this.muted && !this.bgmTimer) {
+            this.startMusic();
+          }
+        },
+        updateMusicGain() {
+          if (!this.bgmGain || !this.ctx) return;
+          const target = (this.muted || !this.musicOn) ? 0 : 0.06;
+          this.bgmGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+        },
+        startMusic() {
+          if (this.bgmTimer || !this.ctx) return;
+          const playAmbientNote = () => {
+            if (this.muted || !this.musicOn || !this.ctx || !this.bgmGain) return;
+            const now = this.ctx.currentTime;
+            const chordIdx = Math.floor(this.bgmStep / 4) % this.chords.length;
+            const chord = this.chords[chordIdx];
+
+            // Warm soft pad on beat 1 of each bar
+            if (this.bgmStep % 4 === 0) {
+              chord.forEach((freq) => {
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq * 0.5, now);
+                g.gain.setValueAtTime(0.0001, now);
+                g.gain.linearRampToValueAtTime(0.18, now + 0.8);
+                g.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+                osc.connect(g);
+                g.connect(this.bgmGain);
+                osc.start(now);
+                osc.stop(now + 4.6);
+              });
+            }
+
+            // Gentle plucked chime arpeggio
+            const noteFreq = chord[this.bgmStep % chord.length] * (this.bgmStep % 8 === 7 ? 2 : 1);
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(noteFreq, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.28, now + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+            osc.connect(g);
+            g.connect(this.bgmGain);
+            osc.start(now);
+            osc.stop(now + 2.0);
+
+            this.bgmStep++;
+          };
+          playAmbientNote();
+          this.bgmTimer = setInterval(playAmbientNote, 1100);
+        },
+        stopMusic() {
+          if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+          }
+        },
+        playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.12, slideTo = null) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        },
+        place() {
+          this.playTone(260, 'triangle', 0.08, 0.15, 160);
+        },
+        clear(combo) {
+          const base = 330 + Math.min(combo, 8) * 55;
+          this.playTone(base, 'triangle', 0.18, 0.16, base * 1.5);
+          setTimeout(() => this.playTone(base * 1.25, 'sine', 0.22, 0.14, base * 1.8), 45);
+        },
+        bomb() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          // Deep punchy explosion
+          this.playTone(140, 'sawtooth', 0.35, 0.22, 36);
+          this.playTone(90, 'square', 0.28, 0.16, 28);
+          setTimeout(() => this.playTone(520, 'triangle', 0.18, 0.1, 880), 60);
+        },
+        fever() {
+          [523, 659, 784, 1046].forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'triangle', 0.22, 0.14), i * 65);
+          });
+        },
+        gameOver() {
+          [320, 260, 210, 150].forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'sawtooth', 0.2, 0.1), i * 95);
+          });
+        },
+        victory() {
+          [523, 659, 784, 1046, 1318].forEach((n, i) => {
+            setTimeout(() => this.playTone(n, 'triangle', 0.26, 0.15, n * 1.02), i * 85);
+          });
+        }
+      };
+
+      // Silence audio while the app is in the background
+      document.addEventListener('visibilitychange', () => {
+        if (!Sound.ctx) return;
+        if (document.hidden) Sound.ctx.suspend(); else Sound.ctx.resume();
+      });
+
+      // ==========================================
+      // 2. GAME DATA & CONFIG
+      // ==========================================
+      const GRID_SIZE = 8;
+      const COLOR_NAMES = ['Cyan', 'Pink', 'Violet', 'Amber', 'Green', 'Orange'];
+      const COLORS = [
+        'linear-gradient(145deg, #22d3ee, #0284c7)', // Cyan
+        'linear-gradient(145deg, #f472b6, #e11d48)', // Pink/Rose
+        'linear-gradient(145deg, #a78bfa, #7c3aed)', // Violet
+        'linear-gradient(145deg, #fde047, #f59e0b)', // Amber
+        'linear-gradient(145deg, #4ade80, #16a34a)', // Green
+        'linear-gradient(145deg, #fb923c, #ea580c)', // Orange
+      ];
+
+      const FLAT_COLORS = ['#22d3ee', '#f472b6', '#a78bfa', '#fde047', '#4ade80', '#fb923c'];
+
+      const SHAPES = [
+        [[1]],                                 // 1x1
+        [[1, 1]],                              // 1x2
+        [[1], [1]],                            // 2x1
+        [[1, 1, 1]],                           // 1x3
+        [[1], [1], [1]],                       // 3x1
+        [[1, 1, 1, 1]],                        // 1x4
+        [[1], [1], [1], [1]],                  // 4x1
+        [[1, 1], [1, 1]],                      // 2x2
+        [[1, 1, 1], [1, 1, 1], [1, 1, 1]],     // 3x3
+        [[1, 0], [1, 1]],                      // Small L
+        [[0, 1], [1, 1]],
+        [[1, 1], [1, 0]],
+        [[1, 1], [0, 1]],
+        [[1, 1, 1], [0, 1, 0]],                // T
+        [[0, 1, 0], [1, 1, 1]],
+        [[1, 1, 0], [0, 1, 1]],                // Z
+        [[0, 1, 1], [1, 1, 0]],
+        [[1, 0, 0], [1, 1, 1]],                // L
+        [[0, 0, 1], [1, 1, 1]],
+        [[1, 1, 1], [1, 0, 0]],
+        [[1, 1, 1], [0, 0, 1]],
+      ];
+
+      const COMBO_WORDS = ['NICE!', 'SWEET!', 'GREAT!', 'INSANE!', 'GODLIKE!', 'UNSTOPPABLE!'];
+
+      // 24 Curated Adventure Levels (progressively harder)
+      // goal types: score | color | bomb | lines
+      const ADVENTURE_LEVELS = [
+        {
+          id: 1, name: 'First Spark', goal: { type: 'score', target: 800 }, moves: 20,
+          starThresholds: [800, 1200, 1700],
+          preset: [{ r: 3, c: 3, colorIdx: 0 }, { r: 3, c: 4, colorIdx: 0 }, { r: 4, c: 3, colorIdx: 1 }, { r: 4, c: 4, colorIdx: 1 }]
+        },
+        {
+          id: 2, name: 'Cyan Splash', goal: { type: 'color', colorIdx: 0, target: 12 }, moves: 18,
+          starThresholds: [500, 900, 1400],
+          preset: [{ r: 7, c: 0, colorIdx: 0 }, { r: 7, c: 1, colorIdx: 0 }, { r: 7, c: 2, colorIdx: 0 }, { r: 7, c: 5, colorIdx: 0 }, { r: 7, c: 6, colorIdx: 0 }, { r: 7, c: 7, colorIdx: 0 }]
+        },
+        {
+          id: 3, name: 'Bomb Squad', goal: { type: 'bomb', target: 2 }, moves: 16,
+          starThresholds: [600, 1000, 1500],
+          preset: [{ r: 4, c: 0, colorIdx: 3 }, { r: 4, c: 1, colorIdx: 3 }, { r: 4, c: 4, colorIdx: 5, isBomb: true }, { r: 4, c: 6, colorIdx: 3 }, { r: 4, c: 7, colorIdx: 3 }, { r: 2, c: 3, colorIdx: 1, isBomb: true }]
+        },
+        {
+          id: 4, name: 'Line Sweeper', goal: { type: 'lines', target: 5 }, moves: 17,
+          starThresholds: [700, 1200, 1800],
+          preset: [{ r: 0, c: 3, colorIdx: 2 }, { r: 1, c: 3, colorIdx: 2 }, { r: 2, c: 3, colorIdx: 2 }, { r: 5, c: 4, colorIdx: 4 }, { r: 6, c: 4, colorIdx: 4 }, { r: 7, c: 4, colorIdx: 4 }]
+        },
+        {
+          id: 5, name: 'Pink Fever', goal: { type: 'color', colorIdx: 1, target: 16 }, moves: 19,
+          starThresholds: [800, 1300, 1900],
+          preset: [{ r: 2, c: 2, colorIdx: 1 }, { r: 2, c: 5, colorIdx: 1 }, { r: 5, c: 2, colorIdx: 1 }, { r: 5, c: 5, colorIdx: 1 }, { r: 3, c: 3, colorIdx: 1 }, { r: 4, c: 4, colorIdx: 1 }]
+        },
+        {
+          id: 6, name: 'Score Surge', goal: { type: 'score', target: 1700 }, moves: 16,
+          starThresholds: [1700, 2400, 3200],
+          preset: [{ r: 3, c: 0, colorIdx: 2 }, { r: 3, c: 1, colorIdx: 2 }, { r: 3, c: 6, colorIdx: 2 }, { r: 3, c: 7, colorIdx: 2 }, { r: 4, c: 3, colorIdx: 3, isBomb: true }]
+        },
+        {
+          id: 7, name: 'Double Boom', goal: { type: 'bomb', target: 3 }, moves: 17,
+          starThresholds: [900, 1500, 2200],
+          preset: [{ r: 2, c: 2, colorIdx: 5, isBomb: true }, { r: 2, c: 3, colorIdx: 5 }, { r: 2, c: 4, colorIdx: 5 }, { r: 5, c: 5, colorIdx: 1, isBomb: true }, { r: 5, c: 4, colorIdx: 1 }, { r: 5, c: 3, colorIdx: 1 }]
+        },
+        {
+          id: 8, name: 'Neon Cross', goal: { type: 'lines', target: 7 }, moves: 20,
+          starThresholds: [1100, 1800, 2600],
+          preset: [{ r: 3, c: 2, colorIdx: 0 }, { r: 3, c: 5, colorIdx: 0 }, { r: 4, c: 2, colorIdx: 4 }, { r: 4, c: 5, colorIdx: 4 }, { r: 1, c: 3, colorIdx: 2 }, { r: 6, c: 4, colorIdx: 2 }]
+        },
+        {
+          id: 9, name: 'Emerald Rush', goal: { type: 'color', colorIdx: 4, target: 18 }, moves: 18,
+          starThresholds: [1000, 1700, 2500],
+          preset: [{ r: 6, c: 1, colorIdx: 4 }, { r: 6, c: 2, colorIdx: 4 }, { r: 6, c: 3, colorIdx: 4 }, { r: 6, c: 4, colorIdx: 4 }, { r: 6, c: 5, colorIdx: 4 }, { r: 6, c: 6, colorIdx: 4 }]
+        },
+        {
+          id: 10, name: 'High Voltage', goal: { type: 'score', target: 2800 }, moves: 19,
+          starThresholds: [2800, 3800, 5000],
+          preset: [{ r: 2, c: 1, colorIdx: 3 }, { r: 2, c: 6, colorIdx: 3 }, { r: 5, c: 1, colorIdx: 3 }, { r: 5, c: 6, colorIdx: 3 }, { r: 3, c: 4, colorIdx: 5, isBomb: true }, { r: 4, c: 3, colorIdx: 5, isBomb: true }]
+        },
+        {
+          id: 11, name: 'Chain Master', goal: { type: 'bomb', target: 4 }, moves: 20,
+          starThresholds: [1400, 2200, 3200],
+          preset: [{ r: 1, c: 3, colorIdx: 5, isBomb: true }, { r: 4, c: 1, colorIdx: 1, isBomb: true }, { r: 4, c: 6, colorIdx: 0, isBomb: true }, { r: 4, c: 2, colorIdx: 2 }, { r: 4, c: 5, colorIdx: 2 }]
+        },
+        {
+          id: 12, name: 'Halfway Gate', goal: { type: 'lines', target: 9 }, moves: 21,
+          starThresholds: [1800, 2800, 4000],
+          preset: [{ r: 0, c: 0, colorIdx: 1 }, { r: 0, c: 7, colorIdx: 1 }, { r: 7, c: 0, colorIdx: 0 }, { r: 7, c: 7, colorIdx: 0 }, { r: 3, c: 3, colorIdx: 3, isBomb: true }, { r: 4, c: 4, colorIdx: 5, isBomb: true }]
+        },
+        {
+          id: 13, name: 'Violet Vortex', goal: { type: 'color', colorIdx: 2, target: 20 }, moves: 19,
+          starThresholds: [1500, 2400, 3400],
+          preset: [{ r: 1, c: 1, colorIdx: 2 }, { r: 1, c: 6, colorIdx: 2 }, { r: 6, c: 1, colorIdx: 2 }, { r: 6, c: 6, colorIdx: 2 }, { r: 3, c: 3, colorIdx: 2 }, { r: 3, c: 4, colorIdx: 2 }, { r: 4, c: 3, colorIdx: 2 }, { r: 4, c: 4, colorIdx: 2 }]
+        },
+        {
+          id: 14, name: 'Amber Blitz', goal: { type: 'score', target: 3600 }, moves: 20,
+          starThresholds: [3600, 4800, 6200],
+          preset: [{ r: 0, c: 3, colorIdx: 3 }, { r: 0, c: 4, colorIdx: 3 }, { r: 7, c: 3, colorIdx: 3 }, { r: 7, c: 4, colorIdx: 3 }, { r: 3, c: 0, colorIdx: 5, isBomb: true }, { r: 4, c: 7, colorIdx: 5, isBomb: true }]
+        },
+        {
+          id: 15, name: 'Blast Furnace', goal: { type: 'bomb', target: 5 }, moves: 21,
+          starThresholds: [2000, 3100, 4400],
+          preset: [{ r: 1, c: 1, colorIdx: 5, isBomb: true }, { r: 1, c: 6, colorIdx: 5, isBomb: true }, { r: 6, c: 1, colorIdx: 5, isBomb: true }, { r: 6, c: 6, colorIdx: 5, isBomb: true }, { r: 3, c: 3, colorIdx: 3 }, { r: 4, c: 4, colorIdx: 3 }]
+        },
+        {
+          id: 16, name: 'Laser Grid', goal: { type: 'lines', target: 11 }, moves: 22,
+          starThresholds: [2200, 3400, 4800],
+          preset: [{ r: 2, c: 0, colorIdx: 0 }, { r: 2, c: 7, colorIdx: 0 }, { r: 5, c: 0, colorIdx: 1 }, { r: 5, c: 7, colorIdx: 1 }, { r: 0, c: 2, colorIdx: 4 }, { r: 7, c: 5, colorIdx: 4 }, { r: 3, c: 3, colorIdx: 2 }, { r: 4, c: 4, colorIdx: 2 }]
+        },
+        {
+          id: 17, name: 'Sunset Strip', goal: { type: 'color', colorIdx: 5, target: 22 }, moves: 20,
+          starThresholds: [2000, 3000, 4200],
+          preset: [{ r: 2, c: 2, colorIdx: 5 }, { r: 2, c: 3, colorIdx: 5 }, { r: 2, c: 4, colorIdx: 5 }, { r: 2, c: 5, colorIdx: 5 }, { r: 5, c: 2, colorIdx: 5 }, { r: 5, c: 3, colorIdx: 5 }, { r: 5, c: 4, colorIdx: 5 }, { r: 5, c: 5, colorIdx: 5 }]
+        },
+        {
+          id: 18, name: 'Apex Core', goal: { type: 'score', target: 4600 }, moves: 20,
+          starThresholds: [4600, 6000, 7800],
+          preset: [{ r: 3, c: 2, colorIdx: 1 }, { r: 3, c: 5, colorIdx: 1 }, { r: 4, c: 2, colorIdx: 0 }, { r: 4, c: 5, colorIdx: 0 }, { r: 2, c: 3, colorIdx: 3, isBomb: true }, { r: 5, c: 4, colorIdx: 3, isBomb: true }, { r: 0, c: 0, colorIdx: 2 }, { r: 7, c: 7, colorIdx: 2 }]
+        },
+        {
+          id: 19, name: 'Minefield', goal: { type: 'bomb', target: 6 }, moves: 22,
+          starThresholds: [2600, 3900, 5400],
+          preset: [{ r: 2, c: 1, colorIdx: 5, isBomb: true }, { r: 2, c: 6, colorIdx: 5, isBomb: true }, { r: 3, c: 4, colorIdx: 5, isBomb: true }, { r: 4, c: 3, colorIdx: 5, isBomb: true }, { r: 5, c: 1, colorIdx: 5, isBomb: true }, { r: 5, c: 6, colorIdx: 5, isBomb: true }]
+        },
+        {
+          id: 20, name: 'Hyper Lines', goal: { type: 'lines', target: 13 }, moves: 23,
+          starThresholds: [2800, 4200, 5800],
+          preset: [{ r: 1, c: 2, colorIdx: 0 }, { r: 1, c: 5, colorIdx: 0 }, { r: 3, c: 1, colorIdx: 3 }, { r: 3, c: 6, colorIdx: 3 }, { r: 4, c: 1, colorIdx: 4 }, { r: 4, c: 6, colorIdx: 4 }, { r: 6, c: 2, colorIdx: 1 }, { r: 6, c: 5, colorIdx: 1 }]
+        },
+        {
+          id: 21, name: 'Oceanic', goal: { type: 'color', colorIdx: 0, target: 26 }, moves: 21,
+          starThresholds: [2500, 3800, 5200],
+          preset: [{ r: 0, c: 1, colorIdx: 0 }, { r: 0, c: 6, colorIdx: 0 }, { r: 3, c: 0, colorIdx: 0 }, { r: 3, c: 7, colorIdx: 0 }, { r: 4, c: 0, colorIdx: 0 }, { r: 4, c: 7, colorIdx: 0 }, { r: 7, c: 1, colorIdx: 0 }, { r: 7, c: 6, colorIdx: 0 }]
+        },
+        {
+          id: 22, name: 'Overdrive', goal: { type: 'score', target: 6000 }, moves: 22,
+          starThresholds: [6000, 7800, 9800],
+          preset: [{ r: 1, c: 1, colorIdx: 2 }, { r: 1, c: 6, colorIdx: 2 }, { r: 6, c: 1, colorIdx: 2 }, { r: 6, c: 6, colorIdx: 2 }, { r: 3, c: 3, colorIdx: 5, isBomb: true }, { r: 3, c: 4, colorIdx: 5, isBomb: true }, { r: 4, c: 3, colorIdx: 5, isBomb: true }, { r: 4, c: 4, colorIdx: 5, isBomb: true }]
+        },
+        {
+          id: 23, name: 'Detonation', goal: { type: 'bomb', target: 7 }, moves: 23,
+          starThresholds: [3400, 5000, 6800],
+          preset: [{ r: 0, c: 3, colorIdx: 5, isBomb: true }, { r: 2, c: 2, colorIdx: 5, isBomb: true }, { r: 2, c: 5, colorIdx: 5, isBomb: true }, { r: 4, c: 0, colorIdx: 5, isBomb: true }, { r: 4, c: 7, colorIdx: 5, isBomb: true }, { r: 6, c: 3, colorIdx: 5, isBomb: true }, { r: 7, c: 4, colorIdx: 5, isBomb: true }]
+        },
+        {
+          id: 24, name: 'Grand Master', goal: { type: 'lines', target: 16 }, moves: 24,
+          starThresholds: [4000, 5800, 8000],
+          preset: [{ r: 0, c: 0, colorIdx: 1 }, { r: 0, c: 7, colorIdx: 1 }, { r: 2, c: 3, colorIdx: 3, isBomb: true }, { r: 2, c: 4, colorIdx: 3 }, { r: 3, c: 2, colorIdx: 0 }, { r: 3, c: 5, colorIdx: 0 }, { r: 4, c: 2, colorIdx: 4 }, { r: 4, c: 5, colorIdx: 4 }, { r: 5, c: 3, colorIdx: 3 }, { r: 5, c: 4, colorIdx: 3, isBomb: true }, { r: 7, c: 0, colorIdx: 2 }, { r: 7, c: 7, colorIdx: 2 }]
+        }
+      ];
+
+      // ==========================================
+      // 3. STATE
+      // ==========================================
+      let gameMode = 'endless'; // 'endless' | 'adventure'
+      let currentLevelIdx = 0;
+      let advProgress = JSON.parse(localStorage.getItem('color_blast_adv') || '{"unlocked":1,"stars":{}}');
+      let movesLeft = null;
+      let goalProgress = { color: 0, bomb: 0, lines: 0 };
+      let levelEnded = false;
+
+      let board = [];
+      let trayPieces = [null, null, null];
+      let score = 0;
+      let bestScore = parseInt(localStorage.getItem('color_blast_best') || '0', 10);
+      let combo = 0;
+      let maxCombo = 0;
+      let fever = 0; // 0 to 100
+      let feverActive = false;
+      let feverMovesLeft = 0;
+      let reviveUsed = false;
+      let isBusy = false;
+
+      // Drag state
+      let draggingIndex = null;
+      let dragPiece = null;
+      let dragCellSize = 36;
+      let hoverPos = null; // { r, c }
+
+      // DOM elements
+      const appEl = document.getElementById('app');
+      const boardFrame = document.getElementById('board-frame');
+      const gridEl = document.getElementById('grid');
+      const trayEl = document.getElementById('tray');
+      const scoreEl = document.getElementById('score');
+      const bestScoreEl = document.getElementById('best-score');
+      const comboBadge = document.getElementById('combo-badge');
+      const comboValEl = document.getElementById('combo-val');
+      const feverFill = document.getElementById('fever-fill');
+      const feverStatus = document.getElementById('fever-status');
+      const feverLabel = document.getElementById('fever-label');
+      const dragGhost = document.getElementById('drag-ghost');
+      const gameoverModal = document.getElementById('gameover-modal');
+      const finalScoreEl = document.getElementById('final-score');
+      const finalBestEl = document.getElementById('final-best');
+      const finalMaxComboEl = document.getElementById('final-max-combo');
+      const gameoverTitle = document.getElementById('gameover-title');
+      const gameoverSubtitle = document.getElementById('gameover-subtitle');
+      const reviveBtn = document.getElementById('revive-btn');
+      const reviveBtnText = document.getElementById('revive-btn-text');
+      const restartBtn = document.getElementById('restart-btn');
+      const gameoverLevelsBtn = document.getElementById('gameover-levels-btn');
+      const muteBtn = document.getElementById('mute-btn');
+      const muteIcon = document.getElementById('mute-icon');
+      const musicBtn = document.getElementById('music-btn');
+      const musicIcon = document.getElementById('music-icon');
+      const homeBtn = document.getElementById('home-btn');
+
+      // New Mode & Adventure DOM refs
+      const adventureBanner = document.getElementById('adventure-banner');
+      const advLevelBadge = document.getElementById('adv-level-badge');
+      const advGoalsList = document.getElementById('adv-goals-list');
+      const advMovesWrap = document.getElementById('adv-moves-wrap');
+      const advMovesLeft = document.getElementById('adv-moves-left');
+
+      const modeModal = document.getElementById('mode-modal');
+      const selectAdventureBtn = document.getElementById('select-adventure-btn');
+      const selectEndlessBtn = document.getElementById('select-endless-btn');
+      const openLevelsFromModeBtn = document.getElementById('open-levels-from-mode-btn');
+      const modeAdvProgress = document.getElementById('mode-adv-progress');
+      const modeAdvStars = document.getElementById('mode-adv-stars');
+      const modeNextLvl = document.getElementById('mode-next-lvl');
+      const modeBestScore = document.getElementById('mode-best-score');
+
+      const levelsModal = document.getElementById('levels-modal');
+      const levelsGrid = document.getElementById('levels-grid');
+      const levelsTotalStars = document.getElementById('levels-total-stars');
+      const closeLevelsBtn = document.getElementById('close-levels-btn');
+      const levelsToEndlessBtn = document.getElementById('levels-to-endless-btn');
+
+      const victoryModal = document.getElementById('victory-modal');
+      const victoryLvlLabel = document.getElementById('victory-lvl-label');
+      const victoryStarsEl = document.getElementById('victory-stars');
+      const victoryScoreEl = document.getElementById('victory-score');
+      const nextLevelBtn = document.getElementById('next-level-btn');
+      const victoryReplayBtn = document.getElementById('victory-replay-btn');
+      const victoryLevelsBtn = document.getElementById('victory-levels-btn');
+
+      // ==========================================
+      // 4. PARTICLE FX CANVAS
+      // ==========================================
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let particles = [];
+
+      function resizeFxCanvas() {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeFxCanvas);
+      resizeFxCanvas();
+
+      function spawnParticles(x, y, color, count = 10, speed = 5, isConfetti = false) {
+        const confettiPalette = ['#f43f5e', '#f97316', '#fde047', '#4ade80', '#38bdf8', '#c084fc'];
+        for (let i = 0; i < count; i++) {
+          const angle = isConfetti ? Math.PI / 2 + (Math.random() - 0.5) * 0.9 : Math.random() * Math.PI * 2;
+          const vel = (0.45 + Math.random() * 0.75) * speed;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * vel,
+            vy: Math.sin(angle) * vel - (isConfetti ? 0 : 1.5),
+            gravity: isConfetti ? 0.08 : 0.22,
+            size: isConfetti ? 6 + Math.random() * 6 : 4 + Math.random() * 5,
+            color: isConfetti ? confettiPalette[Math.floor(Math.random() * confettiPalette.length)] : color,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            life: 1,
+            decay: isConfetti ? 0.009 + Math.random() * 0.007 : 0.025 + Math.random() * 0.02,
+            isConfetti
+          });
+        }
+      }
+
+      function spawnConfettiRain(amount = 42) {
+        for (let i = 0; i < amount; i++) {
+          spawnParticles(
+            Math.random() * window.innerWidth,
+            -10 - Math.random() * 40,
+            '#fff',
+            1,
+            3.5,
+            true
+          );
+        }
+      }
+
+      function fxLoop() {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.rot += p.vRot;
+          p.life -= p.decay;
+
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          fxCtx.save();
+          fxCtx.globalAlpha = p.life;
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate(p.rot);
+          fxCtx.fillStyle = p.color;
+          if (p.isConfetti) {
+            fxCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          } else {
+            fxCtx.beginPath();
+            fxCtx.roundRect(-p.size / 2, -p.size / 2, p.size, p.size, 2);
+            fxCtx.fill();
+          }
+          fxCtx.restore();
+        }
+        requestAnimationFrame(fxLoop);
+      }
+      requestAnimationFrame(fxLoop);
+
+      // ==========================================
+      // 5. CORE HELPERS, UI & MODAL FUNCTIONS
+      // ==========================================
+      function getCellEl(r, c) {
+        return gridEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      }
+
+      function triggerShake(mega = false) {
+        boardFrame.classList.remove('shake', 'mega-shake');
+        void boardFrame.offsetWidth;
+        boardFrame.classList.add(mega ? 'mega-shake' : 'shake');
+      }
+
+      function showComicPopup(text, color = '#fde047', topPct = 42) {
+        const el = document.createElement('div');
+        el.className = 'combo-popup';
+        el.textContent = text;
+        el.style.color = color;
+        el.style.top = `${topPct}%`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 960);
+      }
+
+      function saveAdvProgress() {
+        localStorage.setItem('color_blast_adv', JSON.stringify(advProgress));
+      }
+
+      function getTotalStars() {
+        return Object.values(advProgress.stars || {}).reduce((sum, s) => sum + (s || 0), 0);
+      }
+
+      function openModeModal() {
+        const cleared = Object.keys(advProgress.stars || {}).filter(k => advProgress.stars[k] > 0).length;
+        modeAdvProgress.textContent = `${cleared}/${ADVENTURE_LEVELS.length} Cleared`;
+        modeAdvStars.textContent = getTotalStars();
+        modeNextLvl.textContent = Math.min(advProgress.unlocked || 1, ADVENTURE_LEVELS.length);
+        modeBestScore.textContent = bestScore.toLocaleString();
+
+        levelsModal.classList.add('hidden');
+        levelsModal.classList.remove('flex');
+        victoryModal.classList.add('hidden');
+        victoryModal.classList.remove('flex');
+        gameoverModal.classList.add('hidden');
+        gameoverModal.classList.remove('flex');
+        modeModal.classList.remove('hidden');
+        modeModal.classList.add('flex');
+      }
+
+      function openLevelsModal() {
+        levelsTotalStars.textContent = getTotalStars();
+        levelsGrid.innerHTML = '';
+
+        ADVENTURE_LEVELS.forEach((lvl, idx) => {
+          const unlocked = lvl.id <= (advProgress.unlocked || 1);
+          const stars = (advProgress.stars && advProgress.stars[lvl.id]) || 0;
+          const btn = document.createElement('button');
+          btn.disabled = !unlocked;
+          btn.className = `level-btn rounded-2xl p-2 flex flex-col items-center justify-center border ${
+            stars > 0
+              ? 'bg-gradient-to-br from-indigo-600/80 to-cyan-700/70 border-cyan-400/50 text-white'
+              : unlocked
+                ? 'bg-slate-800 border-slate-600 text-white hover:border-cyan-400/60'
+                : 'bg-slate-900/70 border-slate-800 text-slate-500'
+          }`;
+          btn.innerHTML = `
+            <span class="text-sm font-black leading-none">${unlocked ? lvl.id : '🔒'}</span>
+            <span class="text-[9px] mt-1 tracking-tighter">${unlocked ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}</span>
+          `;
+          if (unlocked) {
+            btn.addEventListener('click', () => {
+              gameMode = 'adventure';
+              currentLevelIdx = idx;
+              levelsModal.classList.add('hidden');
+              levelsModal.classList.remove('flex');
+              resetGame();
+            });
+          }
+          levelsGrid.appendChild(btn);
+        });
+
+        modeModal.classList.add('hidden');
+        modeModal.classList.remove('flex');
+        victoryModal.classList.add('hidden');
+        victoryModal.classList.remove('flex');
+        gameoverModal.classList.add('hidden');
+        gameoverModal.classList.remove('flex');
+        levelsModal.classList.remove('hidden');
+        levelsModal.classList.add('flex');
+      }
+
+      // ==========================================
+      // 6. BOARD, TRAY & HUD RENDERING
+      // ==========================================
+      function renderBoard() {
+        gridEl.innerHTML = '';
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.r = r;
+            cell.dataset.c = c;
+            const data = board[r][c];
+            if (data) {
+              const tile = document.createElement('div');
+              tile.className = 'tile' + (data.isBomb ? ' bomb' : '');
+              tile.style.background = data.color;
+              if (data.isBomb) {
+                tile.innerHTML = '<span class="bomb-icon">💣</span>';
+              }
+              cell.appendChild(tile);
+            }
+            gridEl.appendChild(cell);
+          }
+        }
+      }
+
+      function updateHUD() {
+        scoreEl.textContent = score.toLocaleString();
+        if (gameMode === 'endless' && score > bestScore) {
+          bestScore = score;
+          localStorage.setItem('color_blast_best', String(bestScore));
+        }
+        bestScoreEl.textContent = bestScore.toLocaleString();
+
+        if (combo > 1) {
+          comboBadge.classList.remove('hidden');
+          comboValEl.textContent = combo;
+        } else {
+          comboBadge.classList.add('hidden');
+        }
+
+        const pct = Math.max(0, Math.min(100, Math.round(fever)));
+        feverFill.style.width = `${pct}%`;
+        if (feverActive) {
+          appEl.classList.add('fever-active');
+          feverLabel.textContent = '3× ON!';
+          feverStatus.textContent = `${feverMovesLeft} left`;
+        } else {
+          appEl.classList.remove('fever-active');
+          feverLabel.textContent = 'FEVER';
+          feverStatus.textContent = `${pct}%`;
+        }
+
+        if (gameMode === 'adventure') {
+          const lvl = ADVENTURE_LEVELS[currentLevelIdx];
+          adventureBanner.classList.remove('hidden');
+          advLevelBadge.textContent = `LVL ${lvl.id}`;
+          advMovesWrap.classList.remove('hidden');
+          advMovesLeft.textContent = movesLeft;
+
+          let goalHTML = '';
+          const g = lvl.goal;
+          if (g.type === 'score') {
+            goalHTML = `<span class="goal-pill px-2 py-0.5 rounded-lg">Score: ${Math.min(score, g.target)}/${g.target}</span>`;
+          } else if (g.type === 'color') {
+            goalHTML = `<span class="goal-pill px-2 py-0.5 rounded-lg flex items-center gap-1"><span class="color-dot" style="background:${COLORS[g.colorIdx]}"></span> ${COLOR_NAMES[g.colorIdx]}: ${Math.min(goalProgress.color, g.target)}/${g.target}</span>`;
+          } else if (g.type === 'bomb') {
+            goalHTML = `<span class="goal-pill px-2 py-0.5 rounded-lg">💣 ${Math.min(goalProgress.bomb, g.target)}/${g.target}</span>`;
+          } else if (g.type === 'lines') {
+            goalHTML = `<span class="goal-pill px-2 py-0.5 rounded-lg">Lines: ${Math.min(goalProgress.lines, g.target)}/${g.target}</span>`;
+          }
+          advGoalsList.innerHTML = goalHTML;
+        } else {
+          adventureBanner.classList.add('hidden');
+        }
+      }
+
+      function randomPiece() {
+        const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        const colorIdx = Math.floor(Math.random() * COLORS.length);
+        const isBombChance = Math.random() < 0.14;
+        const cells = [];
+        shape.forEach((row, r) => row.forEach((v, c) => { if (v) cells.push([r, c]); }));
+        const bombCell = isBombChance ? cells[Math.floor(Math.random() * cells.length)] : null;
+        return {
+          shape,
+          colorIdx,
+          color: COLORS[colorIdx],
+          flatColor: FLAT_COLORS[colorIdx],
+          bombCell
+        };
+      }
+
+      function refillTray() {
+        if (trayPieces.some(p => p !== null)) {
+          renderTray();
+          return;
+        }
+        trayPieces = [randomPiece(), randomPiece(), randomPiece()];
+        renderTray();
+      }
+
+      function renderTray() {
+        trayEl.innerHTML = '';
+        trayPieces.forEach((piece, idx) => {
+          const slot = document.createElement('div');
+          slot.className = 'piece-slot';
+          if (piece) {
+            const rows = piece.shape.length;
+            const cols = piece.shape[0].length;
+            const mini = document.createElement('div');
+            mini.className = 'piece-mini';
+            mini.style.gridTemplateColumns = `repeat(${cols}, 19px)`;
+            mini.style.gridTemplateRows = `repeat(${rows}, 19px)`;
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                const mc = document.createElement('div');
+                mc.className = 'mini-cell';
+                if (piece.shape[r][c]) {
+                  const isBomb = piece.bombCell && piece.bombCell[0] === r && piece.bombCell[1] === c;
+                  mc.style.background = isBomb ? 'radial-gradient(circle at 35% 30%, #fef08a 0%, #f97316 45%, #e11d48 100%)' : piece.color;
+                  mc.style.boxShadow = 'inset 0 2px 0 rgba(255,255,255,0.4), inset 0 -2px 0 rgba(0,0,0,0.3)';
+                  if (isBomb) {
+                    mc.style.display = 'flex';
+                    mc.style.alignItems = 'center';
+                    mc.style.justifyContent = 'center';
+                    mc.style.fontSize = '11px';
+                    mc.textContent = '💣';
+                  }
+                }
+                mini.appendChild(mc);
+              }
+            }
+            slot.appendChild(mini);
+            slot.addEventListener('pointerdown', (e) => startDrag(e, idx));
+          }
+          trayEl.appendChild(slot);
+        });
+      }
+
+      // ==========================================
+      // 7. PLACEMENT, CLEARING & DRAG-AND-DROP
+      // ==========================================
+      function canPlace(piece, startR, startC) {
+        if (!piece) return false;
+        for (let r = 0; r < piece.shape.length; r++) {
+          for (let c = 0; c < piece.shape[0].length; c++) {
+            if (!piece.shape[r][c]) continue;
+            const br = startR + r;
+            const bc = startC + c;
+            if (br < 0 || br >= GRID_SIZE || bc < 0 || bc >= GRID_SIZE || board[br][bc]) {
+              return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function hasAnyValidMove() {
+        for (const piece of trayPieces) {
+          if (!piece) continue;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (canPlace(piece, r, c)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function clearPreviewHighlights() {
+        gridEl.querySelectorAll('.cell').forEach(el => {
+          el.classList.remove('ghost-valid', 'clear-preview');
+          el.style.removeProperty('--ghost-color');
+        });
+      }
+
+      function updateHoverPreview(clientX, clientY) {
+        clearPreviewHighlights();
+        if (!dragPiece) return;
+        const rect = gridEl.getBoundingClientRect();
+        const cellW = rect.width / GRID_SIZE;
+        const cellH = rect.height / GRID_SIZE;
+        const offsetY = window.matchMedia('(pointer: coarse)').matches ? -64 : 0;
+        const centerX = clientX;
+        const centerY = clientY + offsetY;
+        const rows = dragPiece.shape.length;
+        const cols = dragPiece.shape[0].length;
+        const c = Math.round((centerX - rect.left) / cellW - cols / 2);
+        const r = Math.round((centerY - rect.top) / cellH - rows / 2);
+
+        if (canPlace(dragPiece, r, c)) {
+          hoverPos = { r, c };
+          const placedSet = new Set();
+          for (let pr = 0; pr < rows; pr++) {
+            for (let pc = 0; pc < cols; pc++) {
+              if (!dragPiece.shape[pr][pc]) continue;
+              const cellEl = getCellEl(r + pr, c + pc);
+              if (cellEl) {
+                cellEl.classList.add('ghost-valid');
+                cellEl.style.setProperty('--ghost-color', dragPiece.flatColor);
+                placedSet.add(`${r + pr},${c + pc}`);
+              }
+            }
+          }
+          // Highlight full rows/cols that would clear
+          for (let rr = 0; rr < GRID_SIZE; rr++) {
+            let full = true;
+            for (let cc = 0; cc < GRID_SIZE; cc++) {
+              if (!board[rr][cc] && !placedSet.has(`${rr},${cc}`)) { full = false; break; }
+            }
+            if (full) {
+              for (let cc = 0; cc < GRID_SIZE; cc++) {
+                const el = getCellEl(rr, cc);
+                if (el) el.classList.add('clear-preview');
+              }
+            }
+          }
+          for (let cc = 0; cc < GRID_SIZE; cc++) {
+            let full = true;
+            for (let rr = 0; rr < GRID_SIZE; rr++) {
+              if (!board[rr][cc] && !placedSet.has(`${rr},${cc}`)) { full = false; break; }
+            }
+            if (full) {
+              for (let rr = 0; rr < GRID_SIZE; rr++) {
+                const el = getCellEl(rr, cc);
+                if (el) el.classList.add('clear-preview');
+              }
+            }
+          }
+        } else {
+          hoverPos = null;
+        }
+      }
+
+      function startDrag(e, idx) {
+        if (isBusy || levelEnded) return;
+        Sound.init();
+        const piece = trayPieces[idx];
+        if (!piece) return;
+        e.preventDefault();
+        draggingIndex = idx;
+        dragPiece = piece;
+        hoverPos = null;
+
+        const rect = gridEl.getBoundingClientRect();
+        dragCellSize = Math.floor((rect.width - 28) / GRID_SIZE);
+
+        const rows = piece.shape.length;
+        const cols = piece.shape[0].length;
+        dragGhost.innerHTML = '';
+        const dg = document.createElement('div');
+        dg.className = 'drag-grid';
+        dg.style.gridTemplateColumns = `repeat(${cols}, ${dragCellSize}px)`;
+        dg.style.gridTemplateRows = `repeat(${rows}, ${dragCellSize}px)`;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const d = document.createElement('div');
+            if (piece.shape[r][c]) {
+              const isBomb = piece.bombCell && piece.bombCell[0] === r && piece.bombCell[1] === c;
+              d.className = 'tile' + (isBomb ? ' bomb' : '');
+              d.style.position = 'relative';
+              d.style.background = piece.color;
+              if (isBomb) d.innerHTML = '<span class="bomb-icon">💣</span>';
+            }
+            dg.appendChild(d);
+          }
+        }
+        dragGhost.appendChild(dg);
+        dragGhost.style.display = 'block';
+        moveDragGhost(e.clientX, e.clientY);
+
+        const slots = trayEl.querySelectorAll('.piece-slot');
+        if (slots[idx]) slots[idx].classList.add('dragging-source');
+
+        window.addEventListener('pointermove', onPointerMove, { passive: false });
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
+      }
+
+      function moveDragGhost(clientX, clientY) {
+        const offsetY = window.matchMedia('(pointer: coarse)').matches ? -64 : 0;
+        dragGhost.style.left = `${clientX}px`;
+        dragGhost.style.top = `${clientY + offsetY}px`;
+      }
+
+      function onPointerMove(e) {
+        if (!dragPiece) return;
+        e.preventDefault();
+        moveDragGhost(e.clientX, e.clientY);
+        updateHoverPreview(e.clientX, e.clientY);
+      }
+
+      function onPointerUp() {
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerUp);
+        clearPreviewHighlights();
+        dragGhost.style.display = 'none';
+
+        if (dragPiece && hoverPos) {
+          placePiece(draggingIndex, hoverPos.r, hoverPos.c);
+        } else {
+          renderTray();
+        }
+        draggingIndex = null;
+        dragPiece = null;
+        hoverPos = null;
+      }
+
+      function placePiece(idx, startR, startC) {
+        const piece = trayPieces[idx];
+        if (!piece) return;
+        isBusy = true;
+        let placedCount = 0;
+
+        for (let r = 0; r < piece.shape.length; r++) {
+          for (let c = 0; c < piece.shape[0].length; c++) {
+            if (!piece.shape[r][c]) continue;
+            const isBomb = piece.bombCell && piece.bombCell[0] === r && piece.bombCell[1] === c;
+            board[startR + r][startC + c] = {
+              colorIdx: piece.colorIdx,
+              color: piece.color,
+              flatColor: piece.flatColor,
+              isBomb
+            };
+            placedCount++;
+          }
+        }
+        trayPieces[idx] = null;
+        score += placedCount * (feverActive ? 30 : 10);
+        if (gameMode === 'adventure' && movesLeft !== null) movesLeft--;
+        Sound.place();
+        renderBoard();
+        checkAndClearLines();
+      }
+
+      function tickFever() {
+        feverMovesLeft--;
+        if (feverMovesLeft <= 0) {
+          feverActive = false;
+          fever = 0;
+        }
+      }
+
+      function checkAndClearLines() {
+        const wasFever = feverActive; // the move that starts fever is not counted
+        const fullRows = [];
+        const fullCols = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          if (board[r].every(cell => cell !== null)) fullRows.push(r);
+        }
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (board.every(row => row[c] !== null)) fullCols.push(c);
+        }
+
+        const totalLines = fullRows.length + fullCols.length;
+        if (totalLines === 0) {
+          combo = 0;
+          if (wasFever) tickFever();
+          finishTurn();
+          return;
+        }
+
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+        goalProgress.lines += totalLines;
+
+        const toClear = new Set();
+        const bombsTriggered = [];
+        fullRows.forEach(r => { for (let c = 0; c < GRID_SIZE; c++) toClear.add(`${r},${c}`); });
+        fullCols.forEach(c => { for (let r = 0; r < GRID_SIZE; r++) toClear.add(`${r},${c}`); });
+
+        // Chain-react Pulse Bombs in cleared lines
+        const queue = Array.from(toClear);
+        const explodedBombs = new Set();
+        while (queue.length > 0) {
+          const key = queue.shift();
+          const [r, c] = key.split(',').map(Number);
+          const cell = board[r][c];
+          if (cell && cell.isBomb && !explodedBombs.has(key)) {
+            explodedBombs.add(key);
+            bombsTriggered.push([r, c]);
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && board[nr][nc]) {
+                  const nk = `${nr},${nc}`;
+                  if (!toClear.has(nk)) {
+                    toClear.add(nk);
+                    queue.push(nk);
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        goalProgress.bomb += bombsTriggered.length;
+        const lvl = gameMode === 'adventure' ? ADVENTURE_LEVELS[currentLevelIdx] : null;
+
+        toClear.forEach(key => {
+          const [r, c] = key.split(',').map(Number);
+          const data = board[r][c];
+          if (data && lvl && lvl.goal.type === 'color' && data.colorIdx === lvl.goal.colorIdx) {
+            goalProgress.color++;
+          }
+          const cellEl = getCellEl(r, c);
+          if (cellEl) {
+            const tileEl = cellEl.querySelector('.tile');
+            if (tileEl) tileEl.classList.add('clearing');
+            const rect = cellEl.getBoundingClientRect();
+            spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, data ? data.flatColor : '#fff', 7, bombsTriggered.length ? 7 : 5);
+          }
+        });
+
+        const mult = (feverActive ? 3 : 1) * (1 + (combo - 1) * 0.5);
+        score += Math.round((totalLines * 120 + toClear.size * 15 + bombsTriggered.length * 150) * mult);
+
+        if (bombsTriggered.length > 0) {
+          Sound.bomb();
+          triggerShake(true);
+          showComicPopup('CHAIN BLAST!', '#fb923c', 38);
+        } else {
+          Sound.clear(combo);
+          triggerShake(totalLines >= 2);
+          const word = COMBO_WORDS[Math.min(combo - 1, COMBO_WORDS.length - 1)];
+          showComicPopup(combo > 1 ? `${word} x${combo}` : word, '#fde047', 42);
+        }
+
+        if (!feverActive) {
+          fever = Math.min(100, fever + totalLines * 22 + bombsTriggered.length * 18);
+          if (fever >= 100 || combo >= 3) {
+            feverActive = true;
+            feverMovesLeft = 5;
+            fever = 100;
+            Sound.fever();
+            spawnConfettiRain(40);
+            showComicPopup('FEVER 3×!', '#f472b6', 32);
+          }
+        }
+
+        if (wasFever) tickFever();
+
+        setTimeout(() => {
+          toClear.forEach(key => {
+            const [r, c] = key.split(',').map(Number);
+            board[r][c] = null;
+          });
+          renderBoard();
+          finishTurn();
+        }, 260);
+      }
+
+      function checkAdventureVictory() {
+        if (gameMode !== 'adventure') return false;
+        const lvl = ADVENTURE_LEVELS[currentLevelIdx];
+        const g = lvl.goal;
+        let won = false;
+        if (g.type === 'score' && score >= g.target) won = true;
+        else if (g.type === 'color' && goalProgress.color >= g.target) won = true;
+        else if (g.type === 'bomb' && goalProgress.bomb >= g.target) won = true;
+        else if (g.type === 'lines' && goalProgress.lines >= g.target) won = true;
+
+        if (won) {
+          levelEnded = true;
+          const t = lvl.starThresholds || [1000, 1500, 2000];
+          const stars = score >= t[2] ? 3 : score >= t[1] ? 2 : 1;
+          advProgress.stars[lvl.id] = Math.max(advProgress.stars[lvl.id] || 0, stars);
+          if (lvl.id >= (advProgress.unlocked || 1) && lvl.id < ADVENTURE_LEVELS.length) {
+            advProgress.unlocked = lvl.id + 1;
+          }
+          saveAdvProgress();
+
+          Sound.victory();
+          spawnConfettiRain(60);
+          victoryLvlLabel.textContent = `Level ${lvl.id} • ${lvl.name}`;
+          victoryStarsEl.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+          victoryScoreEl.textContent = score.toLocaleString();
+          victoryModal.classList.remove('hidden');
+          victoryModal.classList.add('flex');
+          return true;
+        }
+        return false;
+      }
+
+      function triggerGameOver(reason = 'No more moves left!') {
+        levelEnded = true;
+        Sound.gameOver();
+        gameoverTitle.textContent = gameMode === 'adventure' ? 'LEVEL FAILED' : 'GAME OVER';
+        gameoverSubtitle.textContent = reason;
+        finalScoreEl.textContent = score.toLocaleString();
+        finalBestEl.textContent = bestScore.toLocaleString();
+        finalMaxComboEl.textContent = maxCombo;
+        reviveBtn.style.display = reviveUsed ? 'none' : 'flex';
+        reviveBtnText.textContent = gameMode === 'adventure' ? '💥 REVIVE (3×3 + 5 Moves)' : '💥 REVIVE (Clear 3×3)';
+        gameoverLevelsBtn.classList.toggle('hidden', gameMode !== 'adventure');
+        gameoverModal.classList.remove('hidden');
+        gameoverModal.classList.add('flex');
+      }
+
+      function finishTurn() {
+        refillTray();
+        updateHUD();
+        isBusy = false;
+
+        if (checkAdventureVictory()) return;
+        if (gameMode === 'adventure' && movesLeft !== null && movesLeft <= 0) {
+          triggerGameOver('Out of moves!');
+          return;
+        }
+        if (!hasAnyValidMove()) {
+          triggerGameOver('No pieces can fit on the board!');
+        }
+      }
+
+      // ==========================================
+      // 9. CONTROLS, ADMOB HOOK & INIT
+      // ==========================================
+      // Ready for Capacitor + @capacitor-community/admob
+      const AdManager = {
+        showRewarded(onReward) {
+          if (window.Capacitor?.Plugins?.AdMob) {
+            window.Capacitor.Plugins.AdMob.showRewardVideoAd()
+              .then(() => onReward && onReward())
+              .catch(() => showComicPopup('NO AD', '#f87171', 30));
+          } else {
+            // Web preview fallback: grant reward immediately
+            if (onReward) onReward();
+          }
+        },
+        showInterstitial(onDone) {
+          if (window.Capacitor?.Plugins?.AdMob) {
+            window.Capacitor.Plugins.AdMob.showInterstitial()
+              .then(() => onDone && onDone())
+              .catch(() => onDone && onDone());
+          } else if (onDone) {
+            onDone();
+          }
+        }
+      };
+
+      reviveBtn.addEventListener('click', () => {
+        if (reviveUsed) return;
+        AdManager.showRewarded(() => {
+          reviveUsed = true;
+          levelEnded = false;
+          if (gameMode === 'adventure' && movesLeft !== null) {
+            movesLeft += 5;
+          }
+          gameoverModal.classList.add('hidden');
+          gameoverModal.classList.remove('flex');
+          Sound.bomb();
+          triggerShake(true);
+
+          // Clear center 3x3 area as a comeback blast
+          for (let r = 2; r <= 4; r++) {
+            for (let c = 2; c <= 4; c++) {
+              const cellEl = getCellEl(r, c);
+              if (cellEl && board[r][c]) {
+                const rect = cellEl.getBoundingClientRect();
+                spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, '#34d399', 12, 7);
+              }
+              board[r][c] = null;
+            }
+          }
+          renderBoard();
+          refillTray();
+          updateHUD();
+          showComicPopup('REVIVED!', '#34d399', 44);
+          if (!hasAnyValidMove()) triggerGameOver('No pieces can fit on the board!');
+        });
+      });
+
+      restartBtn.addEventListener('click', resetGame);
+      gameoverLevelsBtn.addEventListener('click', openLevelsModal);
+      homeBtn.addEventListener('click', openModeModal);
+
+      selectAdventureBtn.addEventListener('click', () => {
+        gameMode = 'adventure';
+        currentLevelIdx = Math.min(advProgress.unlocked - 1, ADVENTURE_LEVELS.length - 1);
+        modeModal.classList.add('hidden');
+        modeModal.classList.remove('flex');
+        resetGame();
+      });
+
+      selectEndlessBtn.addEventListener('click', () => {
+        gameMode = 'endless';
+        modeModal.classList.add('hidden');
+        modeModal.classList.remove('flex');
+        resetGame();
+      });
+
+      openLevelsFromModeBtn.addEventListener('click', openLevelsModal);
+      closeLevelsBtn.addEventListener('click', openModeModal);
+      levelsToEndlessBtn.addEventListener('click', () => {
+        gameMode = 'endless';
+        levelsModal.classList.add('hidden');
+        levelsModal.classList.remove('flex');
+        resetGame();
+      });
+
+      nextLevelBtn.addEventListener('click', () => {
+        victoryModal.classList.add('hidden');
+        victoryModal.classList.remove('flex');
+        AdManager.showInterstitial(() => {
+          if (currentLevelIdx < ADVENTURE_LEVELS.length - 1) {
+            currentLevelIdx++;
+            resetGame();
+          } else {
+            openLevelsModal();
+          }
+        });
+      });
+      victoryReplayBtn.addEventListener('click', resetGame);
+      victoryLevelsBtn.addEventListener('click', openLevelsModal);
+
+      musicBtn.addEventListener('click', () => {
+        Sound.musicOn = !Sound.musicOn;
+        musicIcon.textContent = Sound.musicOn ? '🎵' : '🎶';
+        musicBtn.style.opacity = Sound.musicOn ? '1' : '0.45';
+        if (Sound.musicOn) {
+          Sound.init();
+          Sound.startMusic();
+        }
+        Sound.updateMusicGain();
+      });
+
+      muteBtn.addEventListener('click', () => {
+        Sound.muted = !Sound.muted;
+        muteIcon.textContent = Sound.muted ? '🔇' : '🔊';
+        Sound.updateMusicGain();
+      });
+
+      function resetGame() {
+        board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+        score = 0;
+        combo = 0;
+        maxCombo = 0;
+        fever = 0;
+        feverActive = false;
+        feverMovesLeft = 0;
+        reviveUsed = false;
+        isBusy = false;
+        levelEnded = false;
+        goalProgress = { color: 0, bomb: 0, lines: 0 };
+
+        if (gameMode === 'adventure') {
+          const lvl = ADVENTURE_LEVELS[currentLevelIdx];
+          movesLeft = lvl.moves;
+          if (lvl.preset) {
+            lvl.preset.forEach(cell => {
+              board[cell.r][cell.c] = {
+                colorIdx: cell.colorIdx,
+                color: COLORS[cell.colorIdx],
+                flatColor: FLAT_COLORS[cell.colorIdx],
+                isBomb: !!cell.isBomb
+              };
+            });
+          }
+        } else {
+          movesLeft = null;
+        }
+
+        victoryModal.classList.add('hidden');
+        victoryModal.classList.remove('flex');
+        gameoverModal.classList.add('hidden');
+        gameoverModal.classList.remove('flex');
+
+        renderBoard();
+        refillTray();
+        updateHUD();
+      }
+
+      window.onload = () => {
+        resetGame();
+        openModeModal();
+      };
+    })();
+  </script>
+</body>
+</html>

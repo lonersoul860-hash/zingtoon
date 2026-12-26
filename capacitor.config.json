@@ -1,0 +1,7 @@
+{
+  "appId": "com.example.colorblast",
+  "appName": "Color Blast",
+  "webDir": "www",
+  "backgroundColor": "#020617",
+  "android": { "adjustMarginsForEdgeToEdge": "auto" }
+}
